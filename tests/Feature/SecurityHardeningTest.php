@@ -343,4 +343,44 @@ class SecurityHardeningTest extends TestCase
             $this->actingAs($admin)->get($path)->assertOk();
         }
     }
+
+    public function test_admin_group_update_allows_empty_watermark_when_disabled_and_blocks_traversal(): void
+    {
+        $group = Group::query()->first();
+        $admin = User::factory()->create([
+            'group_id' => $group->id,
+            'is_adminer' => true,
+            'status' => UserStatus::Normal,
+        ]);
+
+        $configs = $group->configs->toArray();
+        $configs[GroupConfigKey::IsEnableWatermark] = false;
+        $configs[GroupConfigKey::WatermarkConfigs]['drivers']['font']['font'] = '';
+        $configs[GroupConfigKey::WatermarkConfigs]['drivers']['image']['image'] = '';
+
+        $this->actingAs($admin)
+            ->putJson("/admin/groups/{$group->id}", [
+                'name' => $group->name,
+                'is_default' => $group->is_default,
+                'is_guest' => $group->is_guest,
+                'configs' => $configs,
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', true);
+
+        // Path traversal in watermark font must still be rejected.
+        $configs[GroupConfigKey::IsEnableWatermark] = true;
+        $configs[GroupConfigKey::WatermarkConfigs]['driver'] = 'font';
+        $configs[GroupConfigKey::WatermarkConfigs]['drivers']['font']['font'] = '../../.env';
+
+        $this->actingAs($admin)
+            ->putJson("/admin/groups/{$group->id}", [
+                'name' => $group->name,
+                'is_default' => $group->is_default,
+                'is_guest' => $group->is_guest,
+                'configs' => $configs,
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', false);
+    }
 }

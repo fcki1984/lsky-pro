@@ -71,6 +71,9 @@ class GroupRequest extends FormRequest
             'configs.watermark_configs.drivers.font.font' => [
                 $requiredIfWatermark('font'),
                 function ($attribute, $value, $fail) {
+                    if ($value === null || $value === '') {
+                        return;
+                    }
                     $baseDir = realpath(storage_path('app/public'));
                     $target = realpath(storage_path('app/public/'.ltrim((string) $value, '/\\')));
                     if ($baseDir === false || $target === false || ! str_starts_with($target, $baseDir.DIRECTORY_SEPARATOR) || ! is_file($target)) {
@@ -88,6 +91,9 @@ class GroupRequest extends FormRequest
             'configs.watermark_configs.drivers.image.image' => [
                 $requiredIfWatermark('image'),
                 function ($attribute, $value, $fail) {
+                    if ($value === null || $value === '') {
+                        return;
+                    }
                     $baseDir = realpath(storage_path('app/public'));
                     $target = realpath(storage_path('app/public/'.ltrim((string) $value, '/\\')));
                     if ($baseDir === false || $target === false || ! str_starts_with($target, $baseDir.DIRECTORY_SEPARATOR) || ! is_file($target)) {
