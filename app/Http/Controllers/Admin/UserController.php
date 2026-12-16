@@ -18,7 +18,7 @@ class UserController extends Controller
 {
     public function index(Request $request): View
     {
-        $status = $request->query('status');
+        $status = (int) $request->query('status', -1);
         $keywords = $request->query('keywords');
         $users = User::query()->when($status > -1, function (Builder $builder) use ($status) {
             $builder->where('status', $status);

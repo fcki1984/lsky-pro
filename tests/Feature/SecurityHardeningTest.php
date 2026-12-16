@@ -382,5 +382,94 @@ class SecurityHardeningTest extends TestCase
             ])
             ->assertOk()
             ->assertJsonPath('status', false);
+
+        // Out-of-range image_save_quality must be rejected as integer range, not string length.
+        $configs[GroupConfigKey::IsEnableWatermark] = false;
+        $configs[GroupConfigKey::WatermarkConfigs]['drivers']['font']['font'] = '';
+        $configs[GroupConfigKey::ImageSaveQuality] = 999;
+
+        $this->actingAs($admin)
+            ->putJson("/admin/groups/{$group->id}", [
+                'name' => $group->name,
+                'is_default' => $group->is_default,
+                'is_guest' => $group->is_guest,
+                'configs' => $configs,
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', false);
+    }
+
+    public function test_album_search_isolation_api_delete_cleanup_and_movement_edge_cases(): void
+    {
+        $group = Group::query()->first();
+        $strategy = Strategy::query()->first();
+
+        $victim = User::factory()->create(['group_id' => $group->id, 'status' => UserStatus::Normal]);
+        $attacker = User::factory()->create(['group_id' => $group->id, 'status' => UserStatus::Normal]);
+
+        $album = $victim->albums()->create([
+            'name' => 'VictimAlbum',
+            'intro' => 'top-secret-album-intro',
+        ]);
+        $victim->album_num = 1;
+        $victim->save();
+
+        // Attacker searching albums via API must not see victim's album via ungrouped orWhere.
+        $attackerToken = $attacker->createToken('test')->plainTextToken;
+        $this->withHeader('Authorization', 'Bearer '.$attackerToken)
+            ->getJson('/api/v1/albums?keyword=top-secret-album-intro')
+            ->assertOk()
+            ->assertJsonCount(0, 'data.data');
+
+        // Clearing album intro via web endpoint must work.
+        $this->actingAs($victim)
+            ->putJson("/user/albums/{$album->id}", [
+                'name' => 'VictimAlbum',
+                'intro' => '',
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', true);
+        $this->assertSame('', $album->fresh()->intro);
+
+        // Moving images with nonexistent origin album_id must not crash on null.
+        $this->actingAs($victim)
+            ->putJson('/user/images/movement', [
+                'id' => 0,
+                'album_id' => 999999,
+                'selected' => [],
+            ])
+            ->assertOk()
+            ->assertJsonPath('status', true);
+
+        // API album delete must detach images and update user album_num.
+        $image = new Image([
+            'path' => '2026/12',
+            'name' => 'in-album.png',
+            'origin_name' => 'in-album.png',
+            'size' => 10,
+            'mimetype' => 'image/png',
+            'extension' => 'png',
+            'md5' => md5('album-img'),
+            'sha1' => sha1('album-img'),
+            'width' => 100,
+            'height' => 100,
+            'permission' => ImagePermission::Private,
+            'is_unhealthy' => false,
+            'uploaded_ip' => '127.0.0.1',
+        ]);
+        $image->user_id = $victim->id;
+        $image->album_id = $album->id;
+        $image->group_id = $group->id;
+        $image->strategy_id = $strategy->id;
+        $image->save();
+
+        $victimToken = $victim->createToken('victim')->plainTextToken;
+        $this->withHeader('Authorization', 'Bearer '.$victimToken)
+            ->deleteJson("/api/v1/albums/{$album->id}")
+            ->assertOk()
+            ->assertJsonPath('status', true);
+
+        $this->assertNull($image->fresh()->album_id);
+        $this->assertSame(0, $victim->fresh()->album_num);
     }
 }

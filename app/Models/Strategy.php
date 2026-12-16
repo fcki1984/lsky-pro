@@ -72,15 +72,15 @@ class Strategy extends Model
             if ($strategy->key == StrategyKey::Local) {
                 $symlink = self::getRootPath($strategy->configs['url']);
                 $target = $strategy->configs['root'] ?: config('filesystems.disks.uploads.root');
-                if (! is_dir(public_path($symlink))) {
-                    (new Filesystem())->link($target, $symlink);
+                if ($symlink !== '' && ! is_dir(public_path($symlink))) {
+                    (new Filesystem())->link($target, public_path($symlink));
                 }
                 // 是否需要移除旧的符号链接
                 $url = $strategy->getOriginal('configs')['url'] ?? '';
                 if ($url) {
                     $oldSymlink = self::getRootPath($url);
-                    if ($oldSymlink != $symlink) {
-                        @unlink($oldSymlink);
+                    if ($oldSymlink !== '' && $oldSymlink != $symlink) {
+                        @unlink(public_path($oldSymlink));
                     }
                 }
             }
@@ -97,8 +97,9 @@ class Strategy extends Model
 
     public static function getRootPath($url): string
     {
-        $path = (parse_url($url)['path'] ?? '');
-        return current(array_filter(explode('/', $path)));
+        $path = (string) (parse_url((string) $url)['path'] ?? '');
+        $segment = current(array_filter(explode('/', $path)));
+        return $segment === false ? '' : (string) $segment;
     }
 
     public function intro(): Attribute

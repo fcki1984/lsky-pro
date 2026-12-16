@@ -29,11 +29,15 @@ class UserService
         DB::transaction(function () use ($model, $keys, &$count) {
             /** @var Image $image */
             foreach ($model->cursor() as $image) {
-                // 相册图片数量更新
-                $image->album?->decrement('image_num');
-                // 更新相册图片数量
+                $album = $image->album;
+                // 删除图片记录与物理文件
                 $image->delete();
-                // 更新数量
+                // 安全重算相册图片数量，避免无符号列 decrement 下溢
+                if ($album) {
+                    $album->image_num = $album->images()->count();
+                    $album->save();
+                }
+                // 更新用户图片数量
                 if ($image->user) {
                     $image->user->image_num = $image->user->images()->count();
                     $image->user->save();

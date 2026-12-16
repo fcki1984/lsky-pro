@@ -513,16 +513,19 @@ class ImageService
         ];
 
         foreach ($array as $key => $item) {
-            $value = $configs->get($item['key'], 0);
+            $value = (int) $configs->get($item['key'], 0);
+            if ($value <= 0) {
+                continue;
+            }
             $count = Image::query()->whereBetween('created_at', [
-                $carbon->parse("-1 {$key}"), $carbon,
+                $carbon->copy()->modify("-1 {$key}"), $carbon,
             ])->when(! is_null($user), function (Builder $builder) use ($user) {
                 $builder->where('user_id', $user->id);
             }, function (Builder $builder) use ($request) {
                 $builder->where('uploaded_ip', $request->ip())->whereNull('user_id');
             })->count();
 
-            if ($value && $count >= $value) {
+            if ($count >= $value) {
                 throw new UploadException("每{$item['str']}内你最多可以上传 {$value} 张图片");
             }
         }

@@ -17,7 +17,7 @@ class CheckIsInstalled
             if (! $request->expectsJson()) {
                 return redirect('install');
             } else {
-                return $this->fail('It has already been installed.');
+                return $this->fail('Not installed yet.');
             }
         }
 

@@ -96,18 +96,23 @@ class ImageController extends Controller
         DB::transaction(function () use ($user, $request) {
             /** @var null|Album $album */
             $album = $user->albums()->find((int) $request->input('id'));
-            $user->images()->whereIn('id', $request->input('selected'))->update([
-                'album_id' => $album->id ?? null,
-            ]);
+            $selected = array_values(array_filter((array) $request->input('selected', []), 'is_numeric'));
+            if (! empty($selected)) {
+                $user->images()->whereIn('id', $selected)->update([
+                    'album_id' => $album->id ?? null,
+                ]);
+            }
             if ($album) {
                 $album->image_num = $album->images()->count();
                 $album->save();
             }
             if ($albumId = (int) $request->input('album_id')) {
-                /** @var Album $originAlbum */
+                /** @var Album|null $originAlbum */
                 $originAlbum = $user->albums()->find($albumId);
-                $originAlbum->image_num = $originAlbum->images()->count();
-                $originAlbum->save();
+                if ($originAlbum) {
+                    $originAlbum->image_num = $originAlbum->images()->count();
+                    $originAlbum->save();
+                }
             }
         });
         return $this->success('移动成功');

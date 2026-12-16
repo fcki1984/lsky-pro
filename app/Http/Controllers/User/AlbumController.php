@@ -29,7 +29,11 @@ class AlbumController extends Controller
         /** @var User $user */
         $user = Auth::user();
         DB::transaction(function () use ($user, $request) {
-            $user->albums()->create(array_filter($request->validated()));
+            $validated = $request->validated();
+            $user->albums()->create([
+                'name' => $validated['name'],
+                'intro' => $validated['intro'] ?? '',
+            ]);
             $user->album_num = $user->albums()->count();
             $user->save();
         });
@@ -45,7 +49,11 @@ class AlbumController extends Controller
         if (is_null($album)) {
             return $this->fail('不存在的相册');
         }
-        $album->update(array_filter($request->validated()));
+        $validated = $request->validated();
+        $album->update([
+            'name' => $validated['name'],
+            'intro' => $validated['intro'] ?? '',
+        ]);
         return $this->success('修改成功');
     }
 

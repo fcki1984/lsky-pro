@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class AlbumController extends Controller
 {
@@ -26,7 +27,16 @@ class AlbumController extends Controller
     {
         /** @var User $user */
         $user = Auth::user();
-        $user->albums()->where('id', $request->route('id'))->delete();
+        /** @var Album|null $album */
+        $album = $user->albums()->find($request->route('id'));
+        if ($album) {
+            DB::transaction(function () use ($user, $album) {
+                $album->images()->update(['album_id' => null]);
+                $album->delete();
+                $user->album_num = $user->albums()->count();
+                $user->save();
+            });
+        }
         return $this->success('删除成功');
     }
 }

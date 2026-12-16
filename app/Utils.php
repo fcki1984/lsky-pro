@@ -163,11 +163,8 @@ class Utils
     public static function parseConfigs(array $defaults, array $configs): array
     {
         array_walk_recursive($configs, function (&$item) {
-            if (ctype_digit($item)) {
+            if (is_string($item) && ctype_digit($item)) {
                 $item += 0;
-            }
-            if (is_null($item)) {
-                unset($item);
             }
         });
         return self::array_merge_recursive_distinct($defaults, $configs);

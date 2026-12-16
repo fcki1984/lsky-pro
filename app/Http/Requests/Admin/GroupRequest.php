@@ -34,7 +34,7 @@ class GroupRequest extends FormRequest
             'configs.limit_per_day' => 'required|integer',
             'configs.limit_per_week' => 'required|integer',
             'configs.limit_per_month' => 'required|integer',
-            'configs.image_save_quality' => 'required|min:1|max:100',
+            'configs.image_save_quality' => 'required|integer|min:1|max:100',
             'configs.image_save_format' => '',
             'configs.path_naming_rule' => 'max:400',
             'configs.file_naming_rule' => 'max:400',
