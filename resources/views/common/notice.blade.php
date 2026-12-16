@@ -2,7 +2,7 @@
 
     <x-modal id="notice-modal">
         <div class="markdown-body">
-            {!! (new Parsedown())->parse(\App\Utils::config(\App\Enums\ConfigKey::SiteNotice)) !!}
+            {!! (new Parsedown())->setSafeMode(true)->parse(\App\Utils::config(\App\Enums\ConfigKey::SiteNotice)) !!}
         </div>
         <div class="mt-4 w-full text-right">
             <x-button type="button" @click="$store.modal.close('notice-modal');">OK</x-button>

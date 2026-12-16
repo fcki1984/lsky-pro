@@ -23,7 +23,6 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
-use Intervention\Image\Facades\Image as InterventionImage;
 use League\Flysystem\FilesystemException;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -167,8 +166,12 @@ class Controller extends BaseController
                     $configs->get('mode', Mode::Overlay) == Mode::Dynamic &&
                     ! in_array($image->extension, ['ico', 'gif', 'svg'])
                 ) {
-                    $quality = $image->group?->configs->get(GroupConfigKey::ImageSaveQuality, 75);
-                    $contents = $service->stickWatermark($contents, $configs)->encode($image->extension, $quality)->getEncoded();
+                    $quality = (int) $image->group?->configs->get(GroupConfigKey::ImageSaveQuality, 75);
+                    $contents = $service->encodeImageByExtension(
+                        $service->stickWatermark($contents, $configs),
+                        $image->extension,
+                        $quality
+                    )->toString();
                 }
                 $cacheTtl = (int)$image->group?->configs->get(GroupConfigKey::ImageCacheTtl, 0);
                 // 是否启用了缓存
@@ -183,7 +186,18 @@ class Controller extends BaseController
             abort(404);
         }
 
-        $mimetype = $image->mimetype;
+        $extensionMimeMap = [
+            'jpg' => 'image/jpeg',
+            'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'gif' => 'image/gif',
+            'webp' => 'image/webp',
+            'bmp' => 'image/bmp',
+            'tif' => 'image/tiff',
+            'ico' => 'image/x-icon',
+            'svg' => 'image/svg+xml',
+        ];
+        $mimetype = $extensionMimeMap[$image->extension] ?? 'application/octet-stream';
 
         // ico svg 图片直接输出，不经过 InterventionImage 处理
         if (in_array($image->extension, ['ico', 'svg'])) {
@@ -193,13 +207,22 @@ class Controller extends BaseController
         // 浏览器无法预览的图片，改为 png 格式输出
         if (in_array($image->extension, ['psd', 'tif', 'bmp'])) {
             $mimetype = 'image/png';
-            $contents = InterventionImage::make($contents)->encode('png')->getEncoded();
+            $contents = $service->createImageManager()->read($contents)->toPng()->toString();
         }
 
         out:
 
+        $headers = [
+            'Content-Type' => $mimetype,
+            'X-Content-Type-Options' => 'nosniff',
+        ];
+
+        if ($image->extension === 'svg') {
+            $headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+        }
+
         return \response()->stream(function () use ($contents) {
             echo $contents;
-        }, headers: ['Content-type' => $mimetype]);
+        }, headers: $headers);
     }
 }

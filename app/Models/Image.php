@@ -150,7 +150,10 @@ class Image extends Model
                     break;
             }
         })->when($request->query('keyword'), function (Builder $builder, $keyword) {
-            $builder->where('origin_name', 'like', "%{$keyword}%")->orWhere('alias_name', 'like', "%{$keyword}%");
+            $builder->where(function (Builder $query) use ($keyword) {
+                $query->where('origin_name', 'like', "%{$keyword}%")
+                    ->orWhere('alias_name', 'like', "%{$keyword}%");
+            });
         })->when((int) $request->query('album_id'), function (Builder $builder, $albumId) {
             $builder->where('album_id', $albumId);
         }, function (Builder $builder) {

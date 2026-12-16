@@ -12,7 +12,24 @@ class TrustProxies extends Middleware
      *
      * @var array<int, string>|string|null
      */
-    protected $proxies = '*';
+    protected $proxies;
+
+    /**
+     * Resolve trusted proxies from configuration (TRUSTED_PROXIES env).
+     *
+     * @return array<int, string>|string|null
+     */
+    protected function proxies()
+    {
+        $configured = trim((string) config('app.trusted_proxies', '127.0.0.1,::1'));
+        if ($configured === '' || strtolower($configured) === 'none') {
+            return null;
+        }
+        if ($configured === '*') {
+            return '*';
+        }
+        return array_values(array_filter(array_map('trim', explode(',', $configured))));
+    }
 
     /**
      * The headers that should be used to detect proxies.

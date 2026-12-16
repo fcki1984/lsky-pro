@@ -23,7 +23,10 @@ class UserController extends Controller
         $users = User::query()->when($status > -1, function (Builder $builder) use ($status) {
             $builder->where('status', $status);
         })->when($keywords, function (Builder $builder, $keywords) {
-            $builder->where('name', 'like', "%{$keywords}%")->orWhere('email', 'like', "%{$keywords}%");
+            $builder->where(function (Builder $query) use ($keywords) {
+                $query->where('name', 'like', "%{$keywords}%")
+                    ->orWhere('email', 'like', "%{$keywords}%");
+            });
         })->with('group')->withSum('images', 'size')->latest()->paginate();
         $users->getCollection()->each(function (User $user) {
             $user->group->setVisible(['name']);

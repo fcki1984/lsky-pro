@@ -22,9 +22,25 @@ class SettingController extends Controller
         return view('admin.setting.index', compact('configs'));
     }
 
+    private const EDITABLE_CONFIG_KEYS = [
+        ConfigKey::AppName,
+        ConfigKey::SiteKeywords,
+        ConfigKey::SiteDescription,
+        ConfigKey::SiteNotice,
+        ConfigKey::IcpNo,
+        ConfigKey::IsEnableRegistration,
+        ConfigKey::IsEnableGallery,
+        ConfigKey::IsEnableApi,
+        ConfigKey::IsAllowGuestUpload,
+        ConfigKey::UserInitialCapacity,
+        ConfigKey::IsUserNeedVerify,
+        ConfigKey::Mail,
+        ConfigKey::Group,
+    ];
+
     public function save(Request $request): Response
     {
-        foreach ($request->all() as $key => $value) {
+        foreach ($request->only(self::EDITABLE_CONFIG_KEYS) as $key => $value) {
             Config::query()->where('name', $key)->update(['value' => $value]);
         }
         Cache::flush();
@@ -43,36 +59,19 @@ class SettingController extends Controller
 
     public function checkUpdate(): Response
     {
-        $version = Utils::config(ConfigKey::AppVersion);
-        $service = new UpgradeService($version);
-        try {
-            $data = [
-                'is_update' => $service->check(),
-            ];
-            if ($data['is_update']) {
-                $data['version'] = $service->getVersions()->first();
-            }
-        } catch (\Exception $e) {
-            return $this->fail($e->getMessage());
-        }
-
-        return $this->success('success', $data);
+        return $this->success('success', [
+            'is_update' => false,
+            'message' => '在线自动升级已禁用，请通过自维护 Git 仓库进行更新。',
+        ]);
     }
 
-    public function upgrade()
+    public function upgrade(): Response
     {
-        ignore_user_abort(true);
-        set_time_limit(0);
-
-        $version = Utils::config(ConfigKey::AppVersion);
-        $service = new UpgradeService($version);
-        $this->success()->send();
-        $service->upgrade();
-        flush();
+        return $this->fail('在线自动升级已禁用，请通过自维护 Git 仓库进行更新。')->setStatusCode(403);
     }
 
     public function upgradeProgress(): Response
     {
-        return $this->success('success', Cache::get('upgrade_progress'));
+        return $this->success('success', null);
     }
 }

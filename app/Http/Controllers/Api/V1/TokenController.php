@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\UserStatus;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -28,6 +29,10 @@ class TokenController extends Controller
 
         if (! $user || ! Hash::check($request->password, $user->password)) {
             return $this->fail('The email address or password is incorrect.');
+        }
+
+        if ($user->status !== UserStatus::Normal) {
+            return $this->fail('Account is disabled.');
         }
 
         $token = $user->createToken($user->email)->plainTextToken;

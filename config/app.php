@@ -200,5 +200,7 @@ return [
     |--------------------------------------------------------------------------
     */
 
-    'thumbnail_path' => env('THUMBNAIL_PATH', 'thumbnails')
+    'thumbnail_path' => env('THUMBNAIL_PATH', 'thumbnails'),
+
+    'trusted_proxies' => env('TRUSTED_PROXIES', '127.0.0.1,::1'),
 ];

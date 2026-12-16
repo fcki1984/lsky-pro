@@ -215,6 +215,13 @@
 
             let selectedAlbum = {}; // 选择的相册
 
+            const escapeHtml = (value) => String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+
             const HEADER_TITLE = '#header-title';
             const IMAGES_SCROLL = '#images-scroll';
             const IMAGES_GRID = '#images-grid';
@@ -268,15 +275,15 @@
                     let html = '';
                     for (const i in images) {
                         html += $('#images-item-tpl').html()
-                            .replace(/__id__/g, images[i].id)
-                            .replace(/__name__/g, images[i].filename.replace(/\$/g, '$$$$'))
-                            .replace(/__human_date__/g, images[i].human_date)
-                            .replace(/__date__/g, images[i].date)
-                            .replace(/__url__/g, images[i].url)
-                            .replace(/__thumb_url__/g, images[i].thumb_url)
-                            .replace(/__width__/g, images[i].width)
-                            .replace(/__height__/g, images[i].height)
-                            .replace(/__json__/g, JSON.stringify(images[i]).replace(/\$/g, '$$$$'))
+                            .replace(/__id__/g, () => escapeHtml(images[i].id))
+                            .replace(/__name__/g, () => escapeHtml(images[i].filename))
+                            .replace(/__human_date__/g, () => escapeHtml(images[i].human_date))
+                            .replace(/__date__/g, () => escapeHtml(images[i].date))
+                            .replace(/__url__/g, () => escapeHtml(images[i].url))
+                            .replace(/__thumb_url__/g, () => escapeHtml(images[i].thumb_url))
+                            .replace(/__width__/g, () => escapeHtml(images[i].width))
+                            .replace(/__height__/g, () => escapeHtml(images[i].height))
+                            .replace(/__json__/g, () => escapeHtml(JSON.stringify(images[i])))
                     }
 
                     $photos.append(html);
@@ -308,7 +315,7 @@
             }
 
             const getAlbums = (options, callback) => {
-                let title = '__title__ <i class="cursor-pointer fas fa-plus text-blue-500" onclick="$(\'#album-add\').toggleClass(\'hidden\')"></i>'.replace(/__title__/g, (options || {}).title || '我的相册');
+                let title = '__title__ <i class="cursor-pointer fas fa-plus text-blue-500" onclick="$(\'#album-add\').toggleClass(\'hidden\')"></i>'.replace(/__title__/g, () => escapeHtml((options || {}).title || '我的相册'));
                 let content = $('#albums-container-tpl').html();
                 drawer.toggle(title, content, function () {
                     let $albums = $('#albums-container');
@@ -329,11 +336,11 @@
                             let html = '';
                             for (const i in albums) {
                                 let item = $('#albums-item-tpl').html()
-                                    .replace(/__id__/g, albums[i].id)
-                                    .replace(/__name__/g, albums[i].name)
-                                    .replace(/__intro__/g, albums[i].intro)
-                                    .replace(/__image_num__/g, albums[i].image_num)
-                                    .replace(/__json__/g, JSON.stringify(albums[i]))
+                                    .replace(/__id__/g, () => escapeHtml(albums[i].id))
+                                    .replace(/__name__/g, () => escapeHtml(albums[i].name))
+                                    .replace(/__intro__/g, () => escapeHtml(albums[i].intro))
+                                    .replace(/__image_num__/g, () => escapeHtml(albums[i].image_num))
+                                    .replace(/__json__/g, () => escapeHtml(JSON.stringify(albums[i])))
                                 if (albums[i].id === selectedAlbum.id) {
                                     // 选中的相册高亮
                                     item = item
@@ -376,9 +383,9 @@
                         $albums.find(UPDATE_ID).remove();
                         if (selectedId !== $item.data('id')) {
                             $item.after($('#album-update-tpl').html()
-                                .replace(/__id__/g, $item.data('id'))
-                                .replace(/__name__/g, $item.find('>span').html())
-                                .replace(/__intro__/g, $item.attr('title'))
+                                .replace(/__id__/g, () => escapeHtml($item.data('id')))
+                                .replace(/__name__/g, () => escapeHtml($item.find('>span').text()))
+                                .replace(/__intro__/g, () => escapeHtml($item.attr('title')))
                             );
                         }
                     });
@@ -419,7 +426,7 @@
                                 $form.get(0).reset();
                                 resetAlbums()
                             } else {
-                                $errorMessage.html('<i class="fas fa-exclamation-circle"></i> ' + response.data.message).show();
+                                $errorMessage.html('<i class="fas fa-exclamation-circle"></i> ' + escapeHtml(response.data.message)).show();
                             }
                         });
                     });
@@ -437,7 +444,7 @@
                                     .find('.name').text($form.find('input').val());
                                 $editContainer.remove();
                             } else {
-                                $errorMessage.html('<i class="fas fa-exclamation-circle"></i> ' + response.data.message).show();
+                                $errorMessage.html('<i class="fas fa-exclamation-circle"></i> ' + escapeHtml(response.data.message)).show();
                             }
                         });
                     });
@@ -684,20 +691,20 @@
                         if (response.data.status) {
                             let image = response.data.data.image;
                             let content = $('#image-detail-tpl').html()
-                                .replace(/__album_name__/g, image.album ? image.album.name : '-')
-                                .replace(/__strategy_name__/g, image.strategy ? image.strategy.name : '-')
-                                .replace(/__filename__/g, image.filename.replace(/\$/g, '$$$$'))
-                                .replace(/__origin_name__/g, image.origin_name.replace(/\$/g, '$$$$'))
-                                .replace(/__size__/g, utils.formatSize(image.size * 1024))
-                                .replace(/__mimetype__/g, image.mimetype)
-                                .replace(/__width__/g, image.width)
-                                .replace(/__height__/g, image.height)
-                                .replace(/__md5__/g, image.md5)
-                                .replace(/__sha1__/g, image.sha1)
+                                .replace(/__album_name__/g, () => escapeHtml(image.album ? image.album.name : '-'))
+                                .replace(/__strategy_name__/g, () => escapeHtml(image.strategy ? image.strategy.name : '-'))
+                                .replace(/__filename__/g, () => escapeHtml(image.filename))
+                                .replace(/__origin_name__/g, () => escapeHtml(image.origin_name))
+                                .replace(/__size__/g, () => escapeHtml(utils.formatSize(image.size * 1024)))
+                                .replace(/__mimetype__/g, () => escapeHtml(image.mimetype))
+                                .replace(/__width__/g, () => escapeHtml(image.width))
+                                .replace(/__height__/g, () => escapeHtml(image.height))
+                                .replace(/__md5__/g, () => escapeHtml(image.md5))
+                                .replace(/__sha1__/g, () => escapeHtml(image.sha1))
                                 .replace(/__permission__/g, image.permission === 1 ? '公开' : '私有')
-                                .replace(/__uploaded_ip__/g, image.uploaded_ip)
-                                .replace(/__created_at__/g, image.created_at)
-                            drawer.open(item.filename, content);
+                                .replace(/__uploaded_ip__/g, () => escapeHtml(image.uploaded_ip))
+                                .replace(/__created_at__/g, () => escapeHtml(image.created_at))
+                            drawer.open(escapeHtml(item.filename), content);
                         } else {
                             toastr.error(response.data.message);
                         }

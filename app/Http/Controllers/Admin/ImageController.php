@@ -57,16 +57,18 @@ class ImageController extends Controller
                         'extension' => $builder->where('extension', $value),
                         'md5' => $builder->where('md5', $value),
                         'sha1' => $builder->where('sha1', $value),
-                        'ip' => $builder->where('ip', $value),
+                        'ip' => $builder->where('uploaded_ip', $value),
                         default => 0
                     };
                 }
             });
 
             foreach ($words as $word) {
-                $builder->where('name', 'like', "%{$word}%")
-                    ->orWhere('origin_name', 'like', "%{$word}%")
-                    ->orWhere('alias_name', 'like', "%{$word}%");
+                $builder->where(function (Builder $query) use ($word) {
+                    $query->where('name', 'like', "%{$word}%")
+                        ->orWhere('origin_name', 'like', "%{$word}%")
+                        ->orWhere('alias_name', 'like', "%{$word}%");
+                });
             }
         })->latest()->paginate(40);
         $images->getCollection()->each(function (Image $image) {
@@ -88,8 +90,11 @@ class ImageController extends Controller
 
     public function delete(Request $request): Response
     {
-        /** @var Image $image */
+        /** @var Image|null $image */
         $image = Image::with('user', 'strategy', 'album')->find($request->route('id'));
+        if (! $image) {
+            return $this->fail('未找到该图片');
+        }
         (new UserService())->deleteImages([$image->id]);
         return $this->success('删除成功');
     }
